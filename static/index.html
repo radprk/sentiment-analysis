@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentiment Analysis App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #fafafa;
+            min-height: 100vh;
+            color: #1a1a1a;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .navbar {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            background: #f5f5f5;
+            color: #666;
+            border: 1px solid #e0e0e0;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .nav-btn:hover {
+            background: #e8e8e8;
+            border-color: #d0d0d0;
+        }
+
+        .nav-btn.active {
+            background: #1a1a1a;
+            color: white;
+            border-color: #1a1a1a;
+        }
+
+        .view {
+            display: none;
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d0d0d0;
+            border-radius: 6px;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 100px;
+            transition: border-color 0.2s ease;
+            font-family: inherit;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #1a1a1a;
+        }
+
+        .rating-container {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .star {
+            font-size: 24px;
+            color: #d0d0d0;
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+
+        .star:hover,
+        .star.active {
+            color: #1a1a1a;
+        }
+
+        .btn {
+            background: #1a1a1a;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background: #333;
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 6px;
+            margin: 16px 0;
+            font-weight: 500;
+        }
+
+        .message.success {
+            background: #f0f9f0;
+            color: #1a5a1a;
+            border: 1px solid #d0e8d0;
+        }
+
+        .message.error {
+            background: #fef0f0;
+            color: #8b1a1a;
+            border: 1px solid #f0d0d0;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            color: #1a1a1a;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border: 1px solid #f0f0f0;
+        }
+
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .sentiment-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .sentiment-positive {
+            background: #f0f9f0;
+            color: #1a5a1a;
+        }
+
+        .sentiment-negative {
+            background: #fef0f0;
+            color: #8b1a1a;
+        }
+
+        .sentiment-neutral {
+            background: #f5f5f5;
+            color: #666;
+        }
+
+        .sentiment-ambiguous {
+            background: #fff8e1;
+            color: #8b6914;
+        }
+
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .status-flagged {
+            background: #fef0f0;
+            color: #8b1a1a;
+        }
+
+        .status-ok {
+            background: #f0f9f0;
+            color: #1a5a1a;
+        }
+
+        .filters {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        select {
+            padding: 8px;
+            border: 1px solid #d0d0d0;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #e1e5e9;
+        }
+
+        th {
+            background: #fafafa;
+            font-weight: 600;
+            color: #666;
+        }
+
+        tr:hover {
+            background: #fafafa;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .page-btn {
+            padding: 8px 12px;
+            border: 1px solid #d0d0d0;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .page-btn:hover {
+            background: #f5f5f5;
+        }
+
+        .page-btn.active {
+            background: #1a1a1a;
+            color: white;
+            border-color: #1a1a1a;
+        }
+
+        .page-btn:disabled {
+            background: #f5f5f5;
+            color: #ccc;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #1a1a1a;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .topics-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .topic-tag {
+            background: #f5f5f5;
+            color: #666;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 6px;
+            background: #f0f0f0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: #1a1a1a;
+            transition: width 0.3s ease;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .navbar {
+                flex-direction: column;
+            }
+            
+            .nav-btn {
+                min-width: auto;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .filters {
+                flex-direction: column;
+            }
+            
+            table {
+                font-size: 14px;
+            }
+            
+            th, td {
+                padding: 10px 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav class="navbar">
+            <button class="nav-btn active" onclick="showView('feedback')">Submit Feedback</button>
+            <button class="nav-btn" onclick="showView('summary')">View Summary</button>
+            <button class="nav-btn" onclick="showView('reviews')">All Reviews</button>
+            <button class="nav-btn" onclick="showView('flagged')">Flagged</button>
+        </nav>
+
+        <!-- Feedback Form View -->
+        <div id="feedback" class="view active">
+            <h2>Submit Your Feedback</h2>
+            <form id="feedbackForm">
+                <div class="form-group">
+                    <label for="feedbackText">Your Feedback *</label>
+                    <textarea id="feedbackText" name="feedback_text" placeholder="Tell us about your experience..." required minlength="3"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label>Rating (Optional)</label>
+                    <div class="rating-container">
+                        <span class="star" data-rating="1">★</span>
+                        <span class="star" data-rating="2">★</span>
+                        <span class="star" data-rating="3">★</span>
+                        <span class="star" data-rating="4">★</span>
+                        <span class="star" data-rating="5">★</span>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn" id="submitBtn">Submit Feedback</button>
+            </form>
+            
+            <div id="feedbackMessage"></div>
+        </div>
+
+        <!-- Summary View -->
+        <div id="summary" class="view">
+            <h2>Analytics Summary</h2>
+            <div id="summaryContent">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    Loading summary data...
+                </div>
+            </div>
+        </div>
+
+        <!-- All Reviews View -->
+        <div id="reviews" class="view">
+            <h2>All Reviews</h2>
+            
+            <div class="filters">
+                <div class="filter-group">
+                    <label>Sentiment</label>
+                    <select id="sentimentFilter">
+                        <option value="">All Sentiments</option>
+                        <option value="positive">Positive</option>
+                        <option value="negative">Negative</option>
+                        <option value="neutral">Neutral</option>
+                        <option value="ambiguous">Ambiguous</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label>Status</label>
+                    <select id="statusFilter">
+                        <option value="">All Status</option>
+                        <option value="true">Flagged</option>
+                        <option value="false">OK</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div id="reviewsContent">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    Loading reviews...
+                </div>
+            </div>
+        </div>
+
+        <!-- Flagged Reviews View -->
+        <div id="flagged" class="view">
+            <h2>Flagged Reviews</h2>
+            <div id="flaggedContent">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    Loading flagged reviews...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+        let currentPage = 1;
+        const pageSize = 20;
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            setupStarRating();
+            setupFormSubmission();
+            setupFilters();
+        });
+
+        // Star rating functionality
+        function setupStarRating() {
+            const stars = document.querySelectorAll('.star');
+            let selectedRating = null;
+
+            stars.forEach((star, index) => {
+                star.addEventListener('click', () => {
+                    selectedRating = index + 1;
+                    updateStars(selectedRating);
+                });
+
+                star.addEventListener('mouseenter', () => {
+                    updateStars(index + 1);
+                });
+            });
+
+            document.querySelector('.rating-container').addEventListener('mouseleave', () => {
+                updateStars(selectedRating);
+            });
+
+            function updateStars(rating) {
+                stars.forEach((star, index) => {
+                    star.classList.toggle('active', index < (rating || 0));
+                });
+            }
+        }
+
+        // Form submission
+        function setupFormSubmission() {
+            document.getElementById('feedbackForm').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const submitBtn = document.getElementById('submitBtn');
+                const messageDiv = document.getElementById('feedbackMessage');
+                
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Submitting...';
+                messageDiv.innerHTML = '';
+
+                try {
+                    const formData = new FormData(this);
+                    const feedbackText = formData.get('feedback_text');
+                    const lastActiveStar = document.querySelector('.star.active:last-child');
+                    const selectedRating = lastActiveStar ? parseInt(lastActiveStar.getAttribute('data-rating')) : null;
+
+                    const response = await fetch(`${API_BASE}/feedback`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            feedback_text: feedbackText,
+                            rating: selectedRating
+                        })
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        messageDiv.innerHTML = `
+                            <div class="message success">
+                                ${result.message}
+                                <br><small>Sentiment: ${result.analysis.sentiment} (${(result.analysis.confidence * 100).toFixed(1)}% confidence)</small>
+                            </div>
+                        `;
+                        this.reset();
+                        document.querySelectorAll('.star').forEach(star => star.classList.remove('active'));
+                    } else {
+                        messageDiv.innerHTML = `<div class="message error">${result.message}</div>`;
+                    }
+                } catch (error) {
+                    console.error('Error submitting feedback:', error);
+                    messageDiv.innerHTML = `<div class="message error">Failed to submit feedback. Please try again.</div>`;
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Submit Feedback';
+                }
+            });
+        }
+
+        // View switching
+        function showView(viewName) {
+            // Update nav buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // Show/hide views
+            document.querySelectorAll('.view').forEach(view => view.classList.remove('active'));
+            document.getElementById(viewName).classList.add('active');
+
+            // Load data for the view
+            switch(viewName) {
+                case 'summary':
+                    loadSummary();
+                    break;
+                case 'reviews':
+                    loadReviews();
+                    break;
+                case 'flagged':
+                    loadFlagged();
+                    break;
+            }
+        }
+
+        // Load summary data
+        async function loadSummary() {
+            const contentDiv = document.getElementById('summaryContent');
+            
+            try {
+                const response = await fetch(`${API_BASE}/admin/summary`);
+                const data = await response.json();
+
+                const sentimentColors = {
+                    positive: '#1a5a1a',
+                    negative: '#8b1a1a',
+                    neutral: '#666',
+                    ambiguous: '#8b6914'
+                };
+
+                contentDiv.innerHTML = `
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-number">${data.total_reviews}</div>
+                            <div class="stat-label">Total Reviews</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">${data.average_rating.toFixed(1)}★</div>
+                            <div class="stat-label">Average Rating</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">${data.flagged_count}</div>
+                            <div class="stat-label">Flagged Reviews</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">${((data.flagged_count / data.total_reviews) * 100).toFixed(1)}%</div>
+                            <div class="stat-label">Review Rate</div>
+                        </div>
+                    </div>
+
+                    <h3>Sentiment Distribution</h3>
+                    <div class="stats-grid">
+                        ${Object.entries(data.sentiment_distribution).map(([sentiment, count]) => `
+                            <div class="stat-card" style="background: ${sentimentColors[sentiment] || '#667eea'}">
+                                <div class="stat-number">${count}</div>
+                                <div class="stat-label">${sentiment.charAt(0).toUpperCase() + sentiment.slice(1)}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <h3>Top Topics</h3>
+                    <div class="stats-grid">
+                        ${Object.entries(data.topic_frequency)
+                            .sort(([,a], [,b]) => b - a)
+                            .slice(0, 6)
+                            .map(([topic, count]) => `
+                                <div class="stat-card">
+                                    <div class="stat-number">${count}</div>
+                                    <div class="stat-label">${topic}</div>
+                                </div>
+                            `).join('')}
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Error loading summary:', error);
+                contentDiv.innerHTML = '<div class="message error">Failed to load summary data.</div>';
+            }
+        }
+
+        // Setup filters
+        function setupFilters() {
+            document.getElementById('sentimentFilter').addEventListener('change', loadReviews);
+            document.getElementById('statusFilter').addEventListener('change', loadReviews);
+        }
+
+        // Load reviews with pagination
+        async function loadReviews(page = 1) {
+            const contentDiv = document.getElementById('reviewsContent');
+            currentPage = page;
+
+            const sentiment = document.getElementById('sentimentFilter').value;
+            const needsReview = document.getElementById('statusFilter').value;
+            const offset = (page - 1) * pageSize;
+
+            try {
+                const params = new URLSearchParams({
+                    limit: pageSize,
+                    offset: offset
+                });
+                
+                if (sentiment) params.append('sentiment', sentiment);
+                if (needsReview) params.append('needs_review', needsReview);
+
+                const response = await fetch(`${API_BASE}/admin/reviews?${params}`);
+                const data = await response.json();
+
+                const totalPages = Math.ceil(data.total / pageSize);
+
+                contentDiv.innerHTML = `
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Feedback</th>
+                                    <th>Rating</th>
+                                    <th>Sentiment</th>
+                                    <th>Confidence</th>
+                                    <th>Topics</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${data.reviews.map(review => `
+                                    <tr>
+                                        <td>${new Date(review.created_at).toLocaleDateString()}</td>
+                                        <td>${review.feedback_text}</td>
+                                        <td>${review.rating ? '★'.repeat(review.rating) : '-'}</td>
+                                        <td><span class="sentiment-badge sentiment-${review.sentiment}">${review.sentiment}</span></td>
+                                        <td>
+                                            <div class="confidence-bar">
+                                                <div class="confidence-fill" style="width: ${review.sentiment_confidence * 100}%"></div>
+                                            </div>
+                                            ${(review.sentiment_confidence * 100).toFixed(1)}%
+                                        </td>
+                                        <td>
+                                            <div class="topics-list">
+                                                ${review.topics.map(topic => `<span class="topic-tag">${topic.topic}</span>`).join('')}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="status-badge ${review.needs_review ? 'status-flagged' : 'status-ok'}">
+                                                ${review.needs_review ? 'Flagged' : 'OK'}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    ${totalPages > 1 ? `
+                        <div class="pagination">
+                            <button class="page-btn" ${page === 1 ? 'disabled' : ''} onclick="loadReviews(1)">First</button>
+                            <button class="page-btn" ${page === 1 ? 'disabled' : ''} onclick="loadReviews(${page - 1})">Previous</button>
+                            <span class="page-btn active">Page ${page} of ${totalPages}</span>
+                            <button class="page-btn" ${page === totalPages ? 'disabled' : ''} onclick="loadReviews(${page + 1})">Next</button>
+                            <button class="page-btn" ${page === totalPages ? 'disabled' : ''} onclick="loadReviews(${totalPages})">Last</button>
+                        </div>
+                    ` : ''}
+                `;
+            } catch (error) {
+                console.error('Error loading reviews:', error);
+                contentDiv.innerHTML = '<div class="message error">Failed to load reviews.</div>';
+            }
+        }
+
+        // Load flagged reviews
+        async function loadFlagged() {
+            const contentDiv = document.getElementById('flaggedContent');
+
+            try {
+                const response = await fetch(`${API_BASE}/admin/flagged`);
+                const data = await response.json();
+
+                if (data.reviews.length === 0) {
+                    contentDiv.innerHTML = '<div class="message success">No flagged reviews found!</div>';
+                    return;
+                }
+
+                contentDiv.innerHTML = `
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Feedback</th>
+                                    <th>Rating</th>
+                                    <th>Sentiment</th>
+                                    <th>Confidence</th>
+                                    <th>Topics</th>
+                                    <th>Reasons</th>
+                                    <th>Explanation</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${data.reviews.map(review => `
+                                    <tr>
+                                        <td>${new Date(review.created_at).toLocaleDateString()}</td>
+                                        <td>${review.feedback_text}</td>
+                                        <td>${review.rating ? '★'.repeat(review.rating) : '-'}</td>
+                                        <td><span class="sentiment-badge sentiment-${review.sentiment}">${review.sentiment}</span></td>
+                                        <td>
+                                            <div class="confidence-bar">
+                                                <div class="confidence-fill" style="width: ${review.sentiment_confidence * 100}%"></div>
+                                            </div>
+                                            ${(review.sentiment_confidence * 100).toFixed(1)}%
+                                        </td>
+                                        <td>
+                                            <div class="topics-list">
+                                                ${review.topics.map(topic => `<span class="topic-tag">${topic.topic}</span>`).join('')}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="topics-list">
+                                                ${review.review_reasons.map(reason => `<span class="topic-tag">${reason}</span>`).join('')}
+                                            </div>
+                                        </td>
+                                        <td><small>${review.explanation}</small></td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Error loading flagged reviews:', error);
+                contentDiv.innerHTML = '<div class="message error">Failed to load flagged reviews.</div>';
+            }
+        }
+    </script>
+</body>
+</html>
